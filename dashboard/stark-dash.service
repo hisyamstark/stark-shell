@@ -1,0 +1,9 @@
+[Unit]
+Description=Stark Dash local server
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/share/stark-shell/dashboard/server.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stark Dash</title>
+<style>
+/* stark, Mono profile (~/.config/quickshell/stark). shortcut: colours copied, not read live; wire to ~/.config/stark/profile if profiles change */
+:root{--panel:#090b0e;--hair:#3a3a3a;--track:#1e252d;--text:#c4c4c4;--bright:#f2f2f2;--dim:#808080;--mute:#56606b;
+  --signal:#a8a8a8;--accent:#ff7a00;--alert:#ff2d20;--tint:rgba(255,122,0,.12);
+  --cut:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:#000;color:var(--text);font:13px/1.5 "JetBrains Mono",monospace;font-variant-ligatures:none}
+main{height:100vh;display:grid;gap:12px;padding:12px;
+  grid-template:minmax(0,1fr)/clamp(340px,21vw,500px) minmax(0,1fr) clamp(340px,21vw,500px);
+  grid-template-areas:"left core right"}
+.panel{position:relative;isolation:isolate;background:var(--hair);clip-path:var(--cut)}
+.panel::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--panel);clip-path:var(--cut)}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+#left{grid-area:left}#right{grid-area:right}
+section{padding:12px 16px 16px;display:flex;flex-direction:column;min-height:0}
+h2{font:400 12px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--text);
+  display:flex;align-items:center;gap:8px;margin-bottom:10px;white-space:nowrap}
+h2 span{margin-left:auto;color:var(--dim);font-size:10px}
+.scroll{overflow-y:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--mute) transparent}
+.note{color:var(--dim);font-size:11px;overflow-wrap:anywhere}
+input,textarea,button{font:inherit;font-size:12px;color:var(--text);background:#000;border:1px solid var(--hair);
+  border-radius:0;padding:5px 9px;min-width:0;color-scheme:dark;caret-color:var(--accent)}
+button{cursor:pointer;background:none;text-transform:uppercase;font-size:10px;letter-spacing:.16em}
+button:hover{border-color:var(--signal);color:var(--bright)}
+button:active{background:rgba(255,122,0,.35)}
+button.primary{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+form{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.row{display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-bottom:1px solid var(--track)}
+.row:hover{background:#111418}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.row small{color:var(--dim);display:block;font-size:10px}
+.row .x{border:0;color:var(--dim);padding:0 4px}
+input[type=checkbox]{appearance:none;width:13px;height:13px;padding:0;flex:none;align-self:center}
+input[type=checkbox]:checked{background:var(--mute) radial-gradient(var(--bright) 35%,transparent 40%)}
+.hot{background:var(--tint)}.hot small,.hot .count{color:var(--accent)}
+.done{opacity:.45;text-decoration:line-through}
+
+h2 .link{margin-left:auto;border:0;padding:0;color:var(--dim);font-size:10px}h2 span+.link{margin-left:10px}
+.wnow{display:flex;align-items:center;gap:16px}
+.ico{font-family:"JetBrainsMono Nerd Font";color:var(--bright)}
+.wnow .ico{font-size:44px;width:56px;text-align:center;color:var(--accent)}
+.wnow .temp{font-size:44px;font-weight:700;color:var(--bright);line-height:1}
+.wnow .sky{font-size:15px;color:var(--bright)}
+.advice{margin:10px 0;padding:7px 10px;border-left:2px solid var(--accent);background:var(--tint);color:var(--bright)}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;padding-bottom:10px;border-bottom:1px solid var(--track)}
+.hours .ico{display:block;font-size:20px;margin:3px 0}
+.hours b{display:block;font-size:15px;font-weight:400;color:var(--bright)}
+.hours small,.wet{font-size:11px;color:var(--signal)}
+.day{display:grid;grid-template-columns:48px 28px 1fr 70px 80px;align-items:center;gap:6px;padding-top:5px}
+.day .ico{font-size:16px}.day .temps{text-align:right;color:var(--bright)}.day .temps span{color:var(--dim)}
+.setup{margin:0 0 8px;flex-direction:column}
+.setup p{color:var(--dim);font-size:11px}
+.setup div{display:flex;gap:6px;justify-content:space-between}
+[hidden]{display:none!important}
+
+.dot{display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--mute)}
+.dot.ok{background:#2fe36b}.dot.bad{background:var(--alert)}.dot.wait{background:var(--accent)}
+#gh,#sites{color:var(--text);font-size:12px}
+#gh .row small,#sites .row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-row{cursor:pointer;padding:4px 8px}
+
+#core{grid-area:core;padding:0 0 14px}
+#core h2{margin:0 0 0 0;border-bottom:1px solid var(--hair);padding-right:24px}
+#core h2 b{background:var(--accent);color:#000;padding:4px 22px 4px 14px;letter-spacing:.06em;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+#stage{flex:1;min-height:0;position:relative}
+#crawler{position:absolute;inset:0;width:100%;height:100%}
+#chat{position:absolute;inset:0;pointer-events:none;overflow-y:auto;padding:18px 24px;display:flex;flex-direction:column;gap:12px;font-size:14px;
+  scrollbar-width:thin;scrollbar-color:var(--mute) transparent}
+.msg{pointer-events:auto;align-self:flex-start;background:rgba(0,0,0,.78);padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;max-width:100ch}
+.msg.user{color:var(--bright)}.msg.user::before{content:"> ";color:var(--accent);font-weight:700}
+.msg.assistant{border-left:1px solid var(--hair)}
+.msg.fail{color:var(--accent)}
+.empty{margin:auto auto 0;text-align:center;color:var(--dim);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.empty strong{display:block;font-size:30px;letter-spacing:.1em;color:var(--bright);margin-bottom:6px}
+.work{display:inline-flex;gap:2px;margin-left:8px}.work i{width:6px;height:10px;background:var(--track);animation:step .8s steps(1) infinite}
+.work i:nth-child(2){animation-delay:.2s}.work i:nth-child(3){animation-delay:.4s}.work i:nth-child(4){animation-delay:.6s}
+@keyframes step{0%{background:var(--accent)}25%{background:var(--track)}}
+#ask{margin:0 16px;flex-wrap:nowrap}
+#ask input{flex:1;font-size:14px;padding:10px 14px}#ask button{padding:0 18px}
+
+#mail-p{flex:1.3}#cal-p{flex:1.2}#flight-p{flex:1}#notes-p{flex:.9}#rem-p{flex:1}
+#mail .row{cursor:pointer}
+#mail .row div>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mail .unread b{color:var(--bright);font-weight:700}#mail b{font-weight:400}
+#mail .unread{box-shadow:inset 2px 0 var(--accent)}
+#notes{flex:1;width:100%;resize:none}
+#cal h3{font-weight:400;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:10px 8px 0}
+.count{color:var(--bright);font-weight:700;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.work i{animation:none;background:var(--accent)}}
+@media(max-width:1100px){html,body{overflow:auto}main{height:auto;display:flex;flex-direction:column}#core{height:80vh}}
+</style>
+</head>
+<body>
+<main>
+  <div class="col" id="left">
+    <section class="panel"><h2>Weather <span id="wx-city"></span></h2><div id="wx" class="note">Loading weather</div></section>
+    <section class="panel"><h2>GitHub <span id="gh-who"></span></h2><div id="gh" class="note">Loading GitHub</div></section>
+    <section class="panel"><h2>Websites <span>checked every minute</span></h2><div id="sites" class="note">Checking</div></section>
+    <section class="panel" id="rem-p"><h2>Reminders</h2><div class="scroll" id="rems"></div>
+      <form id="rem-form"><input name="text" placeholder="Remind me to…" required maxlength="500" style="flex:1 1 100%" aria-label="Reminder">
+        <input name="due" type="datetime-local" style="flex:1" aria-label="When"><button>Add reminder</button></form></section>
+  </div>
+
+  <section class="panel" id="core">
+    <h2><b>AI.01</b> claude · sonnet<span>enter to send · / to focus</span></h2>
+    <div id="stage"><canvas id="crawler" role="img" aria-label="Mechanical centipede that chases and eats the cursor"></canvas><div id="chat" aria-live="polite"></div></div>
+    <form id="ask"><input placeholder="Ask anything" aria-label="Ask the assistant" maxlength="4000" autocomplete="off">
+      <button class="primary">Send</button><button type="button" id="clear">Clear</button></form>
+  </section>
+
+  <div class="col" id="right">
+    <section class="panel" id="mail-p"><h2>Mail <span id="unread"></span><button type="button" class="link" data-for="mail-setup">Account</button></h2>
+      <form class="setup" id="mail-setup" hidden><p>Turn on 2-Step Verification, make an app password, paste it here. It stays on this computer.</p>
+        <input name="gmail_user" type="email" placeholder="Gmail address" required aria-label="Gmail address">
+        <input name="gmail_app_password" type="password" placeholder="App password (16 letters)" required aria-label="App password" autocomplete="off">
+        <div><button type="button" data-open="https://myaccount.google.com/apppasswords">Get app password</button><button class="primary">Connect mail</button></div><p role="status"></p></form>
+      <div class="scroll" id="mail"></div></section>
+    <section class="panel" id="cal-p"><h2>Calendar <span>next 14 days</span><button type="button" class="link" data-for="cal-setup">Account</button></h2>
+      <form class="setup" id="cal-setup" hidden><p>Settings, then your calendar under "Settings for my calendars", then "Integrate calendar". Copy the secret iCal address.</p>
+        <input name="ical_url" type="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" required aria-label="Secret iCal address" autocomplete="off">
+        <div><button type="button" data-open="https://calendar.google.com/calendar/r/settings">Open settings</button><button class="primary">Connect calendar</button></div><p role="status"></p></form>
+      <div class="scroll" id="cal"></div></section>
+    <section class="panel" id="flight-p"><h2>Flights</h2><div class="scroll" id="flights"></div>
+      <form id="flight-form">
+        <input name="code" placeholder="Flight no." required size="7" style="flex:1 1 100%" aria-label="Flight number">
+        <input name="from" placeholder="From" required size="5" style="flex:1 1 40%" aria-label="From">
+        <input name="to" placeholder="To" required size="5" style="flex:1 1 40%" aria-label="To">
+        <input name="depart" type="datetime-local" required style="flex:1 1 55%" aria-label="Departure">
+       
+        <button>Add flight</button></form>
+      <form id="search-form"><input name="q" placeholder="London to Tokyo in March" style="flex:1" required aria-label="Flight search"><button>Search flights</button></form></section>
+    <section class="panel" id="notes-p"><h2>Notes <span id="saved"></span></h2><textarea id="notes" placeholder="Anything worth keeping" aria-label="Notes" maxlength="20000" disabled></textarea></section>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+// text only ever goes in through textContent: mail and calendar strings are untrusted
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(k => k !== null && k !== undefined));
+  return n;
+}
+async function api(path, body) {
+  const r = await fetch('/api/' + path, {method: body ? 'POST' : 'GET', headers: {'X-Dash': '1'}, body: body && JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+function poll(path, ms, render, box) {
+  const run = async () => {
+    try { render(await api(path)); }
+    catch (e) { if (box) $(box).replaceChildren(el('p', {className: 'note'}, 'Cannot load: ' + e.message)); }
+    setTimeout(run, ms);
+  };
+  run();
+}
+const message = (box, d) => { const t = d.setup || d.error; if (t) $(box).replaceChildren(el('p', {className: 'note'}, t)); return !!t; };
+const gb = b => (b / 1073741824).toFixed(b > 1e11 ? 0 : 1);
+const speed = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s';
+const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
+const dayName = d => d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+
+/* weather */
+const sky = c => c === 0 ? 'Clear' : c < 3 ? 'Partly cloudy' : c === 3 ? 'Cloudy' : c < 50 ? 'Fog' : c < 60 ? 'Drizzle' : c < 70 ? 'Rain' : c < 80 ? 'Snow' : c < 90 ? 'Showers' : 'Thunderstorm';
+// Nerd Font weather glyphs
+const icon = (c, day = 1) => el('span', {className: 'ico', ariaHidden: 'true'}, c < 2 ? (day ? '\ue30d' : '\ue32b') : c === 2 ? (day ? '\ue302' : '\ue37e') :
+  c === 3 ? '\ue312' : c < 50 ? '\ue313' : c < 70 ? '\ue318' : c < 80 ? '\ue31a' : c < 90 ? '\ue319' : '\ue31d');
+function advice(now, h) {
+  if (now >= 95) return 'Thunderstorm now. Stay in if you can.';
+  if (now >= 51) return 'Raining now. Take an umbrella.';
+  const at = p => h.time[h.precipitation_probability.findIndex(x => x >= p)]?.slice(11);
+  if (at(60)) return `Rain likely around ${at(60)}. Take an umbrella.`;
+  if (at(30)) return `Small chance of rain around ${at(30)}.`;
+  return 'No rain expected in the next 12 hours.';
+}
+poll('weather', 900000, w => {
+  if (message('#wx', w)) return;
+  const c = w.current, h = w.hourly, d = w.daily, t = n => Math.round(n) + '°';
+  $('#wx').className = '';
+  $('#wx-city').textContent = w.city;
+  $('#wx').replaceChildren(
+    el('div', {className: 'wnow'}, icon(c.weather_code, c.is_day), el('div', {className: 'temp'}, t(c.temperature_2m)),
+      el('div', {}, el('div', {className: 'sky'}, sky(c.weather_code)), el('div', {className: 'note'}, `Feels like ${t(c.apparent_temperature)}`))),
+    el('div', {className: 'advice'}, advice(c.weather_code, h)),
+    el('div', {className: 'hours'}, ...[1, 3, 5, 7, 9, 11].filter(i => h.time[i]).map(i => el('div', {title: sky(h.weather_code[i])},
+      el('span', {className: 'note'}, h.time[i].slice(11)), icon(h.weather_code[i], h.is_day[i]), el('b', {}, t(h.temperature_2m[i])),
+      el('small', {}, `${h.precipitation_probability[i]}% rain`)))),
+    ...d.time.map((x, i) => el('div', {className: 'day'},
+      el('span', {}, i ? new Date(x + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short'}) : 'Today'), icon(d.weather_code[i]),
+      el('span', {className: 'note'}, sky(d.weather_code[i])), el('span', {className: 'wet', title: 'Chance of rain'}, `${d.precipitation_probability_max[i]}% rain`),
+      el('span', {className: 'temps'}, t(d.temperature_2m_max[i]), el('span', {}, ` / ${t(d.temperature_2m_min[i])}`)))));
+}, '#wx');
+
+/* mail and calendar */
+const openUrl = url => api('open', {url}).catch(e => alert(e.message));
+function showMail(m) {
+  if (m.setup) { $('#mail-setup').hidden = false; $('#unread').textContent = ''; return $('#mail').replaceChildren(); }
+  $('#unread').textContent = '';
+  if (message('#mail', m)) return;
+  $('#unread').textContent = m.unread + ' unread';
+  $('#mail').replaceChildren(...m.messages.map(x => el('div', {className: 'row' + (x.unread ? ' unread' : ''), tabIndex: 0,
+    onclick: () => openUrl('https://mail.google.com/'), onkeydown: e => e.key === 'Enter' && openUrl('https://mail.google.com/')},
+    el('div', {}, el('b', {}, x.from.replace(/<.*>/, '').replace(/"/g, '').trim() || x.from), el('small', {}, x.subject || '(no subject)')),
+    el('span', {className: 'note'}, x.date ? (new Date(x.date).toDateString() === new Date().toDateString() ? hm(new Date(x.date)) : dayName(new Date(x.date))) : ''))));
+  if (!m.messages.length) $('#mail').textContent = 'Inbox is empty.';
+}
+poll('mail', 60000, showMail, '#mail');
+function showCal(c) {
+  if (c.setup) { $('#cal-setup').hidden = false; return $('#cal').replaceChildren(); }
+  if (message('#cal', c)) return;
+  let last = '';
+  $('#cal').replaceChildren(...c.events.flatMap(e => {
+    const d = new Date(e.start), day = d.toDateString() === new Date().toDateString() ? 'Today' : dayName(d);
+    const row = el('div', {className: 'row'}, el('span', {className: 'note'}, e.all_day ? 'All day' : hm(d)), el('div', {}, e.title));
+    const head = day !== last ? el('h3', {}, day) : null;
+    last = day;
+    return head ? [head, row] : [row];
+  }));
+  if (!c.events.length) $('#cal').textContent = 'Nothing planned.';
+}
+poll('calendar', 300000, showCal, '#cal');
+
+/* connect accounts */
+document.querySelectorAll('[data-for]').forEach(b => b.onclick = () => { const f = $('#' + b.dataset.for); f.hidden = !f.hidden; });
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openUrl(b.dataset.open));
+for (const [form, path, show] of [['#mail-setup', 'mail', showMail], ['#cal-setup', 'calendar', showCal]]) {
+  $(form).onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, note = f.querySelector('[role=status]');
+    note.textContent = 'Checking…';
+    try {
+      const r = await api('setup', Object.fromEntries(new FormData(f)));
+      if (r.error) return void (note.textContent = r.error);
+      f.reset(); note.textContent = ''; f.hidden = true;
+      show(await api(path));
+    } catch (err) { note.textContent = err.message; }
+  };
+}
+
+/* GitHub and websites */
+const pip = tone => el('span', {className: 'dot ' + tone, ariaHidden: 'true'});
+const link = (url, ...kids) => el('div', {className: 'row link-row', tabIndex: 0, onclick: () => openUrl(url),
+  onkeydown: e => e.key === 'Enter' && openUrl(url)}, ...kids);
+const ago = iso => { const m = (Date.now() - new Date(iso)) / 60000;
+  return m < 60 ? `${Math.max(1, Math.round(m))}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+poll('github', 120000, d => {
+  if (message('#gh', d)) return;
+  $('#gh-who').textContent = `${d.login} · ${d.unread} notification${d.unread === 1 ? '' : 's'}`;
+  const checks = {SUCCESS: ['ok', 'checks passed'], FAILURE: ['bad', 'checks failed'], ERROR: ['bad', 'checks failed'], PENDING: ['wait', 'checks running']};
+  $('#gh').replaceChildren(
+    el('div', {className: 'note'}, pip(d.service.indicator === 'none' ? 'ok' : 'bad'), d.service.description),
+    ...d.repos.map(r => {
+      const [tone, word] = checks[r.checks] || ['', 'no checks'];
+      const open = [r.prs && `${r.prs} PR`, r.issues && `${r.issues} issue`].filter(Boolean).join(', ');
+      return link(r.url, el('div', {}, pip(tone), r.name, el('small', {}, `${word}: ${r.message}`)),
+        el('span', {className: 'note'}, open ? `${open} · ${ago(r.pushed)}` : ago(r.pushed)));
+    }));
+}, '#gh');
+poll('sites', 60000, d => {
+  if (!d.sites.length) return $('#sites').replaceChildren('Add your websites under "sites" in ~/.config/stark-dash/config.json');
+  $('#sites').replaceChildren(...d.sites.map(s => link(s.url,
+    el('div', {}, pip(s.ok ? 'ok' : 'bad'), s.host, el('small', {}, [s.status && `HTTP ${s.status}`, s.ms !== null && `${s.ms} ms`,
+      s.cert_days !== null && `certificate ${s.cert_days} days`, s.problem].filter(Boolean).join(' · '))),
+    el('span', {className: s.ok ? 'note' : 'count'}, s.ok ? 'Online' : 'Down'))));
+}, '#sites');
+
+/* reminders, flights, notes */
+let state = null, saving = 0, noteTimer;
+async function save() {
+  if (!state) return;
+  saving++;
+  try { await api('state', state); $('#saved').textContent = 'saved'; }
+  catch (e) { $('#saved').textContent = 'not saved: ' + e.message; }
+  finally { saving--; }
+}
+const remove = (list, id) => { state[list] = state[list].filter(x => x.id !== id); save(); draw(); };
+const del = (list, id) => el('button', {className: 'x', title: 'Delete', ariaLabel: 'Delete', onclick: () => remove(list, id)}, '✕');
+function draw() {
+  if (!state) return;
+  const now = Date.now();
+  const rems = [...state.reminders].sort((a, b) => a.done - b.done || (a.due || '9').localeCompare(b.due || '9'));
+  $('#rems').replaceChildren(...rems.map(r => {
+    const late = !r.done && r.due && new Date(r.due) <= now;
+    return el('div', {className: 'row' + (late ? ' hot' : '')},
+      el('input', {type: 'checkbox', checked: r.done, ariaLabel: 'Done', onchange: e => { r.done = e.target.checked; save(); draw(); }}),
+      el('div', {className: r.done ? 'done' : ''}, r.text, r.due ? el('small', {}, `${dayName(new Date(r.due))}, ${hm(new Date(r.due))}`) : null),
+      del('reminders', r.id));
+  }));
+  if (!rems.length) $('#rems').append(el('p', {className: 'note'}, 'No reminders yet. Add one below.'));
+  const flights = [...state.flights].sort((a, b) => a.depart.localeCompare(b.depart));
+  $('#flights').replaceChildren(...flights.map(f => {
+    const d = new Date(f.depart), left = d - now, h = Math.floor(left / 3600000);
+    const count = left < 0 ? 'departed' : h < 48 ? `${h}h ${Math.floor(left / 60000) % 60}m` : `${Math.floor(h / 24)} days`;
+    return el('div', {className: 'row' + (left > 0 && h < 24 ? ' hot' : '') + (left < 0 ? ' done' : '')},
+      el('div', {}, `${f.code.toUpperCase()}  ${f.from.toUpperCase()} to ${f.to.toUpperCase()}`, el('small', {}, `${dayName(d)}, ${hm(d)}`)),
+      el('span', {className: 'count'}, count), del('flights', f.id));
+  }));
+  if (!flights.length) $('#flights').append(el('p', {className: 'note'}, 'No flights yet. Add your ticket below.'));
+}
+poll('state', 30000, s => {
+  if (saving || noteTimer || document.activeElement === $('#notes') && state) return;
+  state = s;
+  $('#notes').disabled = false; $('#notes').value = s.notes;
+  draw();
+}, '#rems');
+setInterval(draw, 30000);
+function adder(form, list, extra) {
+  $(form).onsubmit = e => {
+    e.preventDefault();
+    if (!state) return;
+    state[list].push({id: Date.now().toString(36), ...Object.fromEntries(new FormData(e.target)), ...extra});
+    e.target.reset(); save(); draw();
+  };
+}
+adder('#rem-form', 'reminders', {done: false});
+adder('#flight-form', 'flights', {});
+$('#search-form').onsubmit = e => { e.preventDefault(); openUrl('https://www.google.com/travel/flights?q=' + encodeURIComponent(e.target.q.value)); e.target.reset(); };
+$('#notes').oninput = e => {
+  state.notes = e.target.value; $('#saved').textContent = '';
+  clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteTimer = 0; save(); }, 700);
+};
+
+/* assistant */
+let talk = [], thinking = false;
+function chat() {
+  const work = () => el('span', {className: 'work'}, el('i'), el('i'), el('i'), el('i'));
+  $('#chat').replaceChildren(...talk.map(m => el('div', {className: 'msg ' + m.role + (m.fail ? ' fail' : '')}, m.text)),
+    ...(thinking ? [el('div', {className: 'msg assistant note'}, 'THINKING', work())] : []));
+  if (!talk.length) $('#chat').append(el('div', {className: 'empty'}, el('strong', {}, 'READY'), 'No transcript. Type below.'));
+  $('#chat').scrollTop = 1e9;
+}
+chat();
+$('#ask').onsubmit = async e => {
+  e.preventDefault();
+  const box = $('#ask input'), text = box.value.trim(), mine = talk;
+  if (!text || thinking) return;
+  box.value = ''; talk.push({role: 'user', text}); thinking = true; chat(); boost = 1.5;
+  let reply, fail = false;
+  try { const r = await api('ai', {messages: talk}); fail = !!r.error; reply = fail ? 'FAILED // ' + r.error : r.reply; }
+  catch (err) { fail = true; reply = 'FAILED // ' + err.message; }
+  thinking = false;
+  if (mine === talk) talk.push({role: 'assistant', text: reply, fail});
+  chat(); ripple(fail);
+};
+$('#clear').onclick = () => { talk = []; chat(); };
+addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#ask input').focus(); }
+});
+
+/* Crawler: a boxy mechanical centipede, original to this dashboard. The head chases the cursor or
+   wanders, the segments trail it, each leg stays planted until the body has moved too far, and a
+   cursor it catches gets eaten. */
+const cv = $('#crawler'), g = cv.getContext('2d'), stage = $('#stage');
+const COUNT = 16, ORANGE = '#ff7a00', BLACK = '#000';
+const RED = '#ff2d20', BLUE = '#2f8bff', YELLOW = '#ffd60a';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let body = [], legs = [], U = 0, W = 0, H = 0, clock = 0, last = 0, boost = 0, pulse = -1, alarm = 0;
+let pointer = null, meal = null, full = 0;
+function ripple(fail) { pulse = 0; boost = 1.5; alarm = fail ? 2 : 0; }
+function spawn() {
+  U = Math.min(W, H) / 70;
+  body = Array.from({length: COUNT}, (_, i) => ({x: W / 2 - i * U * 1.9, y: H / 2, a: 0}));
+  legs = [];
+  for (let i = 1; i < COUNT - 1; i++) for (const side of [-1, 1]) {
+    const leg = {i, side, len: U * (5.4 - Math.abs(i - 6) * .2), t: 1};
+    const [x, y] = rest(leg, 0);
+    legs.push(Object.assign(leg, {x, y, fx: x, fy: y}));
+  }
+}
+// where a foot wants to be: out to its side, a little ahead of the hip
+function rest(leg, lead) {
+  const s = body[leg.i], out = s.a + leg.side * 1.57;
+  return [s.x + Math.cos(out) * leg.len * .72 + Math.cos(s.a) * leg.len * (.18 + lead),
+          s.y + Math.sin(out) * leg.len * .72 + Math.sin(s.a) * leg.len * (.18 + lead)];
+}
+function move(dt) {
+  clock += dt; boost *= Math.pow(.35, dt); alarm = Math.max(0, alarm - dt);
+  if (pulse >= 0 && (pulse += dt * 18) > COUNT + 3) pulse = -1;
+  if (meal) {
+    meal.t += dt;
+    if (meal.t > .7 && !meal.gulped) { meal.gulped = true; pulse = 0; }
+    if (meal.t > 1.3) meal = null;
+  }
+  const head = body[0];
+  const goal = meal ? [meal.x, meal.y]
+    : thinking ? [W / 2 + Math.cos(clock * 2.4) * U * 16, H / 2 + Math.sin(clock * 2.4) * U * 13]
+    : pointer || [W * (.5 + .33 * Math.sin(clock * .23) + .08 * Math.sin(clock * .71)), H * (.45 + .3 * Math.sin(clock * .31 + 1.7))];
+  const dx = goal[0] - head.x, dy = goal[1] - head.y, far = Math.hypot(dx, dy);
+  // it turns harder up close, so it cannot circle the cursor for ever
+  const rate = (far < U * 15 ? 10 : 4) * dt;
+  let turn = Math.atan2(dy, dx) - head.a;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  head.a += Math.max(-rate, Math.min(rate, turn));
+  if (!meal && far > U) {
+    const v = U * (thinking ? 36 : pointer ? 26 : 12) * (1 + boost);
+    head.x += Math.cos(head.a) * v * dt; head.y += Math.sin(head.a) * v * dt;
+  }
+  if (pointer && !meal && !thinking && clock > full && far < U * 5) {
+    meal = {t: 0, x: pointer[0], y: pointer[1]};
+    pointer = null;
+    stage.style.cursor = 'none';
+  }
+  for (let i = 1; i < COUNT; i++) {
+    const p = body[i - 1], s = body[i];
+    s.a = Math.atan2(p.y - s.y, p.x - s.x);
+    s.x = p.x - Math.cos(s.a) * U * 1.9; s.y = p.y - Math.sin(s.a) * U * 1.9;
+  }
+  legs.forEach((leg, n) => {
+    if (leg.t < 1) {
+      leg.t = Math.min(1, leg.t + dt * (7 + boost * 6));
+      const [tx, ty] = rest(leg, .3);
+      leg.x = leg.fx + (tx - leg.fx) * leg.t; leg.y = leg.fy + (ty - leg.fy) * leg.t;
+      return;
+    }
+    const [rx, ry] = rest(leg, 0), off = Math.hypot(leg.x - rx, leg.y - ry), pair = legs[n ^ 1];
+    // the other leg of the pair holds still while this one swings, unless badly overstretched
+    if (off > leg.len * .55 && (pair.t === 1 || off > leg.len)) { leg.fx = leg.x; leg.fy = leg.y; leg.t = 0; }
+  });
+}
+function box(x, y, w, h, a, colour, fill) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  if (fill) { g.fillStyle = fill; g.fillRect(-w / 2, -h / 2, w, h); }
+  g.strokeStyle = colour; g.strokeRect(-w / 2, -h / 2, w, h);
+  g.restore();
+}
+function line(colour, width, ...points) {
+  g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
+  for (const [x, y] of points) g.lineTo(x, y);
+  g.stroke(); g.lineWidth = 1.2;
+}
+// filled, outlined polygon
+function shape(points, fill, edge) {
+  g.beginPath();
+  for (const [x, y] of points) g.lineTo(x, y);
+  g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.stroke();
+}
+// four corner marks, like a targeting frame
+function bracket(x, y, size, a, colour) {
+  g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = colour; g.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    g.moveTo(sx * size, sy * size * .4); g.lineTo(sx * size, sy * size); g.lineTo(sx * size * .4, sy * size);
+  }
+  g.stroke(); g.restore();
+}
+function dot(x, y, size, colour) { g.fillStyle = colour; g.fillRect(x - size / 2, y - size / 2, size, size); }
+function paint() {
+  g.clearRect(0, 0, W, H);
+  g.lineWidth = 1.2; g.lineJoin = 'miter';
+  const main = alarm && (clock * 8 | 0) % 2 ? '#fff' : RED;
+  for (const leg of legs) {
+    const s = body[leg.i], out = s.a + leg.side * 1.57, a = leg.len * .52, b = leg.len * .62;
+    const hx = s.x + Math.cos(out) * U, hy = s.y + Math.sin(out) * U;
+    const fx = leg.x, fy = leg.y - Math.sin(leg.t * Math.PI) * U * .8;
+    const d = Math.max(1, Math.min(a + b - .01, Math.hypot(fx - hx, fy - hy)));
+    const bend = Math.atan2(fy - hy, fx - hx) + leg.side * Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+    const kx = hx + Math.cos(bend) * a, ky = hy + Math.sin(bend) * a;
+    // hydraulic strut: a thick black sleeve on the thigh, a thin rod to the foot, a brace across the knee
+    line(main, U * .42, [hx, hy], [kx, ky]); line(BLACK, U * .22, [hx, hy], [kx, ky]);
+    line(main, 1.4, [kx, ky], [fx, fy]);
+    line(BLUE, 1, [(hx + kx) / 2, (hy + ky) / 2], [(kx + fx) / 2, (ky + fy) / 2]);
+    box(hx, hy, U * .5, U * .5, s.a, main, BLACK);
+    box(kx, ky, U * .7, U * .7, bend, main, BLACK);
+    dot(kx, ky, U * .24, YELLOW);
+    bracket(fx, fy, U * .62, s.a, leg.t < 1 ? YELLOW : BLUE);
+    dot(fx, fy, U * .32, YELLOW);
+  }
+  for (let i = COUNT - 1; i >= 0; i--) {
+    const s = body[i], size = U * (i ? 1 - i * .022 : 1.45), lit = pulse >= 0 && Math.abs(pulse - i) < 1.5;
+    if (i) line(main, U * .3, [s.x, s.y], [body[i - 1].x, body[i - 1].y]);
+    g.globalAlpha = .45; bracket(s.x, s.y, size * 1.35, s.a, BLUE); g.globalAlpha = 1;
+    box(s.x, s.y, size * 1.6, size * 2, s.a, main, lit ? main : BLACK);
+    box(s.x, s.y, size * .7, size * 1.2, s.a, lit ? BLACK : BLUE);
+    dot(s.x, s.y, U * .36, lit ? BLACK : YELLOW);
+  }
+  // head: eyes and two jointed jaws
+  const head = body[0], c = Math.cos(head.a), n = Math.sin(head.a);
+  const at = (x, y) => [head.x + (x * c - y * n) * U, head.y + (x * n + y * c) * U];
+  const bite = meal ? .25 + Math.abs(Math.sin(meal.t * 18)) * 1.1 : .55 + Math.sin(clock * (thinking ? 18 : 3)) * .25;
+  for (const k of [-1, 1]) {
+    line(main, 2.4, at(1.2, k * .9), at(2.5, k * (.7 + bite)), at(3.5, k * bite * .5));
+    box(...at(2.5, k * (.7 + bite)), U * .5, U * .5, head.a, main, BLACK);
+    box(...at(3.5, k * bite * .5), U * .4, U * .4, head.a, YELLOW, YELLOW);
+    box(...at(.65, k * .65), U * .45, U * .45, head.a, YELLOW, YELLOW);
+  }
+  const tail = body[COUNT - 1];
+  for (const k of [-1, 1]) {
+    const a = tail.a + Math.PI + k * (.4 + Math.sin(clock * 4 + k) * .12);
+    const end = [tail.x + Math.cos(a) * U * 4.5, tail.y + Math.sin(a) * U * 4.5];
+    line(main, 1.2, [tail.x, tail.y], end);
+    bracket(...end, U * .5, a, BLUE);
+  }
+  if (meal) swallow(at(2.4, 0));
+}
+// the caught cursor is dragged into the jaws, shrinking, while bits fly off
+function swallow([mx, my]) {
+  const p = Math.min(1, meal.t / .7);
+  if (p < 1) {
+    g.save();
+    g.translate(meal.x + (mx - meal.x) * p * p, meal.y + (my - meal.y) * p * p);
+    g.rotate(Math.sin(meal.t * 40) * .5 * p + p * 2); g.scale(1 - p * .75, 1 - p * .75);
+    g.beginPath();
+    for (const [x, y] of [[0, 0], [0, 20], [5, 15], [9, 23], [12, 21], [8, 14], [15, 14]]) g.lineTo(x, y);
+    g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.fill(); g.stroke();
+    g.restore();
+  }
+  const t = meal.t - .2;
+  if (t <= 0 || t >= .9) return;
+  g.globalAlpha = 1 - t / .9;
+  for (let k = 0; k < 14; k++) {
+    const a = k * 2.4, r = U * (1 + t * (5 + k % 4 * 2));
+    g.fillStyle = [RED, BLUE, YELLOW][k % 3]; g.fillRect(mx + Math.cos(a) * r, my + Math.sin(a) * r, U * .3, U * .3);
+  }
+  g.globalAlpha = 1;
+}
+function fit() {
+  const dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  spawn(); paint();
+}
+stage.addEventListener('pointermove', e => {
+  if (still || meal) return; // the cursor stays gone while it is being chewed
+  if (stage.style.cursor === 'none') { stage.style.cursor = ''; full = clock + 1.5; }
+  const r = cv.getBoundingClientRect(); pointer = [e.clientX - r.left, e.clientY - r.top];
+});
+stage.addEventListener('pointerleave', () => { pointer = null; stage.style.cursor = ''; });
+$('#ask input').addEventListener('input', () => boost = Math.min(1.5, boost + .25));
+new ResizeObserver(fit).observe(cv);
+fit();
+(function loop(now) {
+  // 30 fps; the browser stops calling this while the dashboard is hidden
+  if (!still && body.length && now - last >= 32) { move(Math.min(.05, (now - last) / 1000)); paint(); last = now; }
+  requestAnimationFrame(loop);
+})(performance.now());
+</script>
+</body>
+</html>
