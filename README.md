@@ -1,20 +1,35 @@
 # Stark Shell
 
-A Hyprland setup: a full-screen dashboard with a mechanical centipede that eats your cursor,
+A Hyprland setup: a full-screen dashboard with a mechanical dragon that eats your cursor,
 windows that place themselves, and macOS-style keys.
 
-![The centipede](docs/centipede.png)
+![The dragon chasing the cursor](docs/dragon.gif)
+
+![Stark Dash](docs/dashboard.jpg)
 
 ## What you get
 
 - **Stark Dash** (`Ctrl+Super+D`): weather, Gmail, Google Calendar, GitHub, website uptime,
   reminders, flights, notes and an AI chat.
-- **The centipede:** it chases the cursor in the AI panel and eats it. Move the mouse to get it back.
+- **The dragon:** it beats its wings in the AI panel, breathes pixel fire at your cursor and eats it.
+  Move the mouse to get it back.
 - **Four windows a screen:** a fifth opens on a new screen. Drag one to a corner to rearrange.
 - **macOS-style keys:** `Super` works like Cmd, plus screenshot thumbnails.
 - **Title bars** (optional): red, grey and orange buttons in `hypr/bars.lua`.
 
 This repository does not include a top bar, launcher or lockscreen; use the ones you like.
+
+## Screenshots
+
+Sample data throughout.
+
+![Four windows placed automatically](docs/tiling.jpg)
+
+The next three show the shell on the author's machine. It is **not part of this repository**.
+
+| Launcher | Deck | Session menu |
+|---|---|---|
+| ![Launcher](docs/launcher.jpg) | ![Deck](docs/deck.jpg) | ![Session menu](docs/power.jpg) |
 
 ## Install
 

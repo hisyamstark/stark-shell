@@ -112,7 +112,7 @@ h2 .link{margin-left:auto;border:0;padding:0;color:var(--dim);font-size:10px}h2 
 
   <section class="panel" id="core">
     <h2><b>AI.01</b> claude · sonnet<span>enter to send · / to focus</span></h2>
-    <div id="stage"><canvas id="crawler" role="img" aria-label="Mechanical centipede that chases and eats the cursor"></canvas><div id="chat" aria-live="polite"></div></div>
+    <div id="stage"><canvas id="crawler" role="img" aria-label="Mechanical dragon that chases and eats the cursor"></canvas><div id="chat" aria-live="polite"></div></div>
     <form id="ask"><input placeholder="Ask anything" aria-label="Ask the assistant" maxlength="4000" autocomplete="off">
       <button class="primary">Send</button><button type="button" id="clear">Clear</button></form>
   </section>
@@ -356,22 +356,24 @@ addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#ask input').focus(); }
 });
 
-/* Crawler: a boxy mechanical centipede, original to this dashboard. The head chases the cursor or
-   wanders, the segments trail it, each leg stays planted until the body has moved too far, and a
-   cursor it catches gets eaten. */
+/* Crawler: a boxy mechanical dragon, original to this dashboard. The head chases the cursor or
+   wanders, the body trails it, wings beat, the claws stay planted until the body has moved too far,
+   it breathes pixel fire at the cursor, and a cursor it catches gets eaten. */
 const cv = $('#crawler'), g = cv.getContext('2d'), stage = $('#stage');
-const COUNT = 16, ORANGE = '#ff7a00', BLACK = '#000';
+const COUNT = 22, ORANGE = '#ff7a00', BLACK = '#000';
 const RED = '#ff2d20', BLUE = '#2f8bff', YELLOW = '#ffd60a';
+const WING = 5, HIPS = [4, 11];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let body = [], legs = [], U = 0, W = 0, H = 0, clock = 0, last = 0, boost = 0, pulse = -1, alarm = 0;
-let pointer = null, meal = null, full = 0;
+let body = [], legs = [], flames = [], U = 0, W = 0, H = 0, clock = 0, last = 0, boost = 0, pulse = -1, alarm = 0;
+let pointer = null, meal = null, full = 0, beat = 0;
 function ripple(fail) { pulse = 0; boost = 1.5; alarm = fail ? 2 : 0; }
+const gap = () => U * 1.45;
 function spawn() {
-  U = Math.min(W, H) / 70;
-  body = Array.from({length: COUNT}, (_, i) => ({x: W / 2 - i * U * 1.9, y: H / 2, a: 0}));
-  legs = [];
-  for (let i = 1; i < COUNT - 1; i++) for (const side of [-1, 1]) {
-    const leg = {i, side, len: U * (5.4 - Math.abs(i - 6) * .2), t: 1};
+  U = Math.min(W, H) / 76;
+  body = Array.from({length: COUNT}, (_, i) => ({x: W / 2 - i * gap(), y: H / 2, a: 0}));
+  legs = []; flames = [];
+  for (const i of HIPS) for (const side of [-1, 1]) {
+    const leg = {i, side, len: U * 6, t: 1};
     const [x, y] = rest(leg, 0);
     legs.push(Object.assign(leg, {x, y, fx: x, fy: y}));
   }
@@ -384,7 +386,8 @@ function rest(leg, lead) {
 }
 function move(dt) {
   clock += dt; boost *= Math.pow(.35, dt); alarm = Math.max(0, alarm - dt);
-  if (pulse >= 0 && (pulse += dt * 18) > COUNT + 3) pulse = -1;
+  beat += dt * (pointer || thinking ? 9 : 3.4) * (1 + boost);
+  if (pulse >= 0 && (pulse += dt * 24) > COUNT + 3) pulse = -1;
   if (meal) {
     meal.t += dt;
     if (meal.t > .7 && !meal.gulped) { meal.gulped = true; pulse = 0; }
@@ -392,8 +395,8 @@ function move(dt) {
   }
   const head = body[0];
   const goal = meal ? [meal.x, meal.y]
-    : thinking ? [W / 2 + Math.cos(clock * 2.4) * U * 16, H / 2 + Math.sin(clock * 2.4) * U * 13]
-    : pointer || [W * (.5 + .33 * Math.sin(clock * .23) + .08 * Math.sin(clock * .71)), H * (.45 + .3 * Math.sin(clock * .31 + 1.7))];
+    : thinking ? [W / 2 + Math.cos(clock * 2.4) * U * 17, H / 2 + Math.sin(clock * 2.4) * U * 14]
+    : pointer || [W * (.5 + .3 * Math.sin(clock * .23) + .08 * Math.sin(clock * .71)), H * (.47 + .27 * Math.sin(clock * .31 + 1.7))];
   const dx = goal[0] - head.x, dy = goal[1] - head.y, far = Math.hypot(dx, dy);
   // it turns harder up close, so it cannot circle the cursor for ever
   const rate = (far < U * 15 ? 10 : 4) * dt;
@@ -401,18 +404,27 @@ function move(dt) {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));
   head.a += Math.max(-rate, Math.min(rate, turn));
   if (!meal && far > U) {
-    const v = U * (thinking ? 36 : pointer ? 26 : 12) * (1 + boost);
+    const v = U * (thinking ? 36 : pointer ? 25 : 12) * (1 + boost);
     head.x += Math.cos(head.a) * v * dt; head.y += Math.sin(head.a) * v * dt;
   }
-  if (pointer && !meal && !thinking && clock > full && far < U * 5) {
+  if (pointer && !meal && !thinking && clock > full && far < U * 6) {
     meal = {t: 0, x: pointer[0], y: pointer[1]};
     pointer = null;
     stage.style.cursor = 'none';
   }
+  // fire, while the cursor is ahead but still out of reach of the jaws
+  if (pointer && !meal && !thinking && clock > full && far > U * 9 && far < U * 28 && Math.abs(turn) < .5)
+    for (let k = 0; k < 2; k++) {
+      const a = head.a + (Math.random() - .5) * .45, v = U * (42 + Math.random() * 20);
+      flames.push({x: head.x + Math.cos(head.a) * U * 5, y: head.y + Math.sin(head.a) * U * 5,
+                   vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0});
+    }
+  for (const f of flames) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+  flames = flames.filter(f => f.t < .4);
   for (let i = 1; i < COUNT; i++) {
     const p = body[i - 1], s = body[i];
     s.a = Math.atan2(p.y - s.y, p.x - s.x);
-    s.x = p.x - Math.cos(s.a) * U * 1.9; s.y = p.y - Math.sin(s.a) * U * 1.9;
+    s.x = p.x - Math.cos(s.a) * gap(); s.y = p.y - Math.sin(s.a) * gap();
   }
   legs.forEach((leg, n) => {
     if (leg.t < 1) {
@@ -452,53 +464,91 @@ function bracket(x, y, size, a, colour) {
   g.stroke(); g.restore();
 }
 function dot(x, y, size, colour) { g.fillStyle = colour; g.fillRect(x - size / 2, y - size / 2, size, size); }
+// a point given in U units ahead of and beside a segment
+function local(s, x, y) {
+  const c = Math.cos(s.a), n = Math.sin(s.a);
+  return [s.x + (x * c - y * n) * U, s.y + (x * n + y * c) * U];
+}
+function claw(leg, main) {
+  const s = body[leg.i], out = s.a + leg.side * 1.57, a = leg.len * .52, b = leg.len * .62;
+  const hx = s.x + Math.cos(out) * U * 1.2, hy = s.y + Math.sin(out) * U * 1.2;
+  const fx = leg.x, fy = leg.y - Math.sin(leg.t * Math.PI) * U * .8;
+  const d = Math.max(1, Math.min(a + b - .01, Math.hypot(fx - hx, fy - hy)));
+  // front knees bend back, hind knees bend forward
+  const bend = Math.atan2(fy - hy, fx - hx) + leg.side * (leg.i === HIPS[0] ? 1 : -1) * Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+  const kx = hx + Math.cos(bend) * a, ky = hy + Math.sin(bend) * a;
+  line(main, U * .8, [hx, hy], [kx, ky]); line(BLACK, U * .45, [hx, hy], [kx, ky]);
+  line(main, U * .28, [kx, ky], [fx, fy]);
+  line(BLUE, 1, [(hx + kx) / 2, (hy + ky) / 2], [(kx + fx) / 2, (ky + fy) / 2]);
+  box(hx, hy, U * .9, U * .9, s.a, main, BLACK);
+  box(kx, ky, U, U, bend, main, BLACK); dot(kx, ky, U * .34, YELLOW);
+  for (const k of [-.6, 0, .6]) line(YELLOW, 1.4, [fx, fy], [fx + Math.cos(s.a + k) * U * 1.5, fy + Math.sin(s.a + k) * U * 1.5]);
+  box(fx, fy, U * .8, U * .8, s.a, leg.t < 1 ? YELLOW : BLUE, BLACK);
+}
+// three finger bones with membrane between them, folding and spreading with each beat
+function wing(side, main) {
+  const s = body[WING], span = .76 + Math.sin(beat) * .24, sweep = (1 - span) * 1.1;
+  const reach = (from, angle, length) => [from[0] + Math.cos(s.a + side * angle) * U * length,
+                                          from[1] + Math.sin(s.a + side * angle) * U * length];
+  const root = local(s, .6, side * 1.3), elbow = reach(root, 1.15 + sweep, 8 * span), wrist = reach(elbow, 1.75 + sweep, 7 * span);
+  const tips = [reach(wrist, 1.5 + sweep, 10 * span), reach(wrist, 2.2 + sweep, 10.5 * span), reach(wrist, 2.85 + sweep, 9.5 * span)];
+  const hip = local(body[WING + 5], 0, side * 1.1);
+  // the scalloped edge between two points, pulled in toward the wrist
+  const dip = (p, q) => [(p[0] + q[0]) / 2 * .72 + wrist[0] * .28, (p[1] + q[1]) / 2 * .72 + wrist[1] * .28];
+  g.globalAlpha = .2;
+  shape([root, elbow, wrist, tips[0], dip(tips[0], tips[1]), tips[1], dip(tips[1], tips[2]), tips[2], dip(tips[2], hip), hip], main, main);
+  g.globalAlpha = 1;
+  line(BLUE, 1, tips[0], dip(tips[0], tips[1]), tips[1], dip(tips[1], tips[2]), tips[2], dip(tips[2], hip), hip);
+  line(main, U * .7, root, elbow, wrist); line(BLACK, U * .34, root, elbow, wrist);
+  for (const tip of tips) { line(main, 1.6, wrist, tip); dot(...tip, U * .5, YELLOW); }
+  for (const p of [root, elbow, wrist]) { box(...p, U * .9, U * .9, s.a, main, BLACK); dot(...p, U * .3, BLUE); }
+  line(YELLOW, 1.6, wrist, reach(wrist, .7 + sweep, 2));
+}
 function paint() {
   g.clearRect(0, 0, W, H);
   g.lineWidth = 1.2; g.lineJoin = 'miter';
   const main = alarm && (clock * 8 | 0) % 2 ? '#fff' : RED;
-  for (const leg of legs) {
-    const s = body[leg.i], out = s.a + leg.side * 1.57, a = leg.len * .52, b = leg.len * .62;
-    const hx = s.x + Math.cos(out) * U, hy = s.y + Math.sin(out) * U;
-    const fx = leg.x, fy = leg.y - Math.sin(leg.t * Math.PI) * U * .8;
-    const d = Math.max(1, Math.min(a + b - .01, Math.hypot(fx - hx, fy - hy)));
-    const bend = Math.atan2(fy - hy, fx - hx) + leg.side * Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
-    const kx = hx + Math.cos(bend) * a, ky = hy + Math.sin(bend) * a;
-    // hydraulic strut: a thick black sleeve on the thigh, a thin rod to the foot, a brace across the knee
-    line(main, U * .42, [hx, hy], [kx, ky]); line(BLACK, U * .22, [hx, hy], [kx, ky]);
-    line(main, 1.4, [kx, ky], [fx, fy]);
-    line(BLUE, 1, [(hx + kx) / 2, (hy + ky) / 2], [(kx + fx) / 2, (ky + fy) / 2]);
-    box(hx, hy, U * .5, U * .5, s.a, main, BLACK);
-    box(kx, ky, U * .7, U * .7, bend, main, BLACK);
-    dot(kx, ky, U * .24, YELLOW);
-    bracket(fx, fy, U * .62, s.a, leg.t < 1 ? YELLOW : BLUE);
-    dot(fx, fy, U * .32, YELLOW);
-  }
-  for (let i = COUNT - 1; i >= 0; i--) {
-    const s = body[i], size = U * (i ? 1 - i * .022 : 1.45), lit = pulse >= 0 && Math.abs(pulse - i) < 1.5;
-    if (i) line(main, U * .3, [s.x, s.y], [body[i - 1].x, body[i - 1].y]);
-    g.globalAlpha = .45; bracket(s.x, s.y, size * 1.35, s.a, BLUE); g.globalAlpha = 1;
-    box(s.x, s.y, size * 1.6, size * 2, s.a, main, lit ? main : BLACK);
-    box(s.x, s.y, size * .7, size * 1.2, s.a, lit ? BLACK : BLUE);
-    dot(s.x, s.y, U * .36, lit ? BLACK : YELLOW);
-  }
-  // head: eyes and two jointed jaws
-  const head = body[0], c = Math.cos(head.a), n = Math.sin(head.a);
-  const at = (x, y) => [head.x + (x * c - y * n) * U, head.y + (x * n + y * c) * U];
-  const bite = meal ? .25 + Math.abs(Math.sin(meal.t * 18)) * 1.1 : .55 + Math.sin(clock * (thinking ? 18 : 3)) * .25;
-  for (const k of [-1, 1]) {
-    line(main, 2.4, at(1.2, k * .9), at(2.5, k * (.7 + bite)), at(3.5, k * bite * .5));
-    box(...at(2.5, k * (.7 + bite)), U * .5, U * .5, head.a, main, BLACK);
-    box(...at(3.5, k * bite * .5), U * .4, U * .4, head.a, YELLOW, YELLOW);
-    box(...at(.65, k * .65), U * .45, U * .45, head.a, YELLOW, YELLOW);
-  }
+  for (const leg of legs) claw(leg, main);
+  // tail blade
   const tail = body[COUNT - 1];
-  for (const k of [-1, 1]) {
-    const a = tail.a + Math.PI + k * (.4 + Math.sin(clock * 4 + k) * .12);
-    const end = [tail.x + Math.cos(a) * U * 4.5, tail.y + Math.sin(a) * U * 4.5];
-    line(main, 1.2, [tail.x, tail.y], end);
-    bracket(...end, U * .5, a, BLUE);
+  shape([local(tail, 0, -.5), local(tail, -2.4, -1.9), local(tail, -5.6, 0), local(tail, -2.4, 1.9), local(tail, 0, .5)], BLACK, main);
+  line(YELLOW, 1.4, local(tail, -.4, 0), local(tail, -4.6, 0));
+  for (let i = COUNT - 1; i > 0; i--) {
+    const s = body[i], k = i < 4 ? .62 + i * .09 : 1 - (i - 4) / (COUNT - 4) * .72;
+    const lit = pulse >= 0 && Math.abs(pulse - i) < 1.5;
+    line(main, U * .5 * k, [s.x, s.y], [body[i - 1].x, body[i - 1].y]);
+    for (const side of [-1, 1])
+      shape([local(s, .5 * k, side * 1.3 * k), local(s, -1.9 * k, side * 2.5 * k), local(s, -.7 * k, side * 1.1 * k)], BLACK, i % 3 ? main : BLUE);
+    box(s.x, s.y, U * 1.7 * k, U * 3 * k, s.a, main, lit ? main : BLACK);
+    box(s.x, s.y, U * .8 * k, U * 1.7 * k, s.a, lit ? BLACK : BLUE);
+    shape([local(s, .8 * k, 0), local(s, 0, -.45 * k), local(s, -.9 * k, 0), local(s, 0, .45 * k)], lit ? BLACK : YELLOW, BLACK);
   }
-  if (meal) swallow(at(2.4, 0));
+  for (const side of [-1, 1]) wing(side, main);
+  // head: mandibles, skull, horns, eyes
+  const head = body[0], at = (x, y) => local(head, x, y);
+  const bite = meal ? .3 + Math.abs(Math.sin(meal.t * 18)) * 1.4 : flames.length ? 1.6 : .55 + Math.sin(clock * (thinking ? 18 : 3)) * .25;
+  for (const k of [-1, 1]) {
+    line(main, U * .45, at(1.5, k * 1.5), at(3.6, k * (1.1 + bite)), at(5.6, k * (.25 + bite * .7)));
+    dot(...at(5.6, k * (.25 + bite * .7)), U * .55, YELLOW);
+    line(main, U * .42, at(.2, k * 1.7), at(-2.2, k * 3.4), at(-4.6, k * 3.1));
+    dot(...at(-4.6, k * 3.1), U * .55, YELLOW);
+    line(BLUE, U * .3, at(-.8, k * 1.2), at(-4, k * 1.3));
+  }
+  shape([at(-1, -1.3), at(.3, -2.3), at(1.9, -1.4), at(3.6, -.9), at(5.2, -.45), at(5.5, 0),
+         at(5.2, .45), at(3.6, .9), at(1.9, 1.4), at(.3, 2.3), at(-1, 1.3)], BLACK, main);
+  line(main, 1, at(-.6, 0), at(2.2, 0));
+  line(BLUE, 1, at(1.8, -.8), at(4.3, -.4), at(4.3, .4), at(1.8, .8));
+  for (const k of [-1, 1]) {
+    shape([at(.4, k * 1.7), at(2, k * 1), at(.8, k * .75)], YELLOW, YELLOW);
+    dot(...at(4.8, k * .25), U * .3, BLUE);
+  }
+  for (const f of flames) {
+    const age = f.t / .4, size = U * (.5 + age * 1.1);
+    g.globalAlpha = 1 - age * age;
+    dot(f.x, f.y, size, age < .2 ? '#fff' : age < .45 ? YELLOW : age < .72 ? ORANGE : RED);
+  }
+  g.globalAlpha = 1;
+  if (meal) swallow(at(3.6, 0));
 }
 // the caught cursor is dragged into the jaws, shrinking, while bits fly off
 function swallow([mx, my]) {
