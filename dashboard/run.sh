@@ -39,4 +39,4 @@ until curl -sf -o /dev/null http://127.0.0.1:8737/; do
   i=$((i + 1)); [ "$i" -gt 50 ] && exit 1
   sleep 0.2
 done
-exec firefox --no-remote --profile "$dir/ff" --name stark-dash --kiosk http://127.0.0.1:8737/
+exec firefox --no-remote --profile "$dir/ff" --name stark-dash http://127.0.0.1:8737/

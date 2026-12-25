@@ -97,7 +97,7 @@ end
 bind("SUPER + BackSpace", function()
     if is_term() then
         send("CTRL", "U")
-    elseif active_class():lower() == "thunar" then
+    elseif active_class() == "com.amirulhisyam.Files" then
         send("", "Delete")
     else
         send("SHIFT", "Home")
@@ -144,7 +144,7 @@ for _, m in ipairs({
     { "CTRL + SUPER + F",  hl.dsp.window.fullscreen({ mode = "fullscreen" }) },
     { "CTRL + SUPER + V",  hl.dsp.window.float({ action = "toggle" }) },
     { "CTRL + SUPER + B",  hl.dsp.exec_cmd("firefox") },
-    { "CTRL + SUPER + E",  hl.dsp.exec_cmd("thunar") },
+    { "CTRL + SUPER + E",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/stark-files") },
     { "SUPER + SHIFT + Q", hl.dsp.exit() },
 }) do
     bind(m[1], m[2])

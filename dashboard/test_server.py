@@ -69,5 +69,12 @@ class Http(unittest.TestCase):
         self.assertEqual(server.load_state()["reminders"], [rem])
 
 
+class Launcher(unittest.TestCase):
+    # --kiosk lays the page out for the whole screen; the window sits under the top bar, so its bottom got cut off
+    def test_no_kiosk(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "run.sh")) as f:
+            self.assertNotIn("--kiosk", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()
